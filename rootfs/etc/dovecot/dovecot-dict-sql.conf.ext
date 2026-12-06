@@ -2,6 +2,7 @@
 
 dict_server {
   dict mysql {
+    driver = sql
     sql_driver = mysql
     mysql localhost {
       dbname = postfix
