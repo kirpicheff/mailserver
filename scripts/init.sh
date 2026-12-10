@@ -27,6 +27,7 @@ if [ -z ${MARIADB_PASS} ]; then export MARIADB_PASS=root; fi
 if [ -z ${MESSAGE_SIZE} ]; then export MESSAGE_SIZE=52428800; fi
 if [ -z ${RSPAMD_PASSWORD} ]; then export RSPAMD_PASSWORD='PassWord'; fi
 if [ -z ${JWT_SECRET} ]; then export JWT_SECRET=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32); fi
+if [ -z "${DOVECOT_MASTER_USER}" ]; then export DOVECOT_MASTER_USER=impersonate; fi
 
 
 
@@ -248,6 +249,26 @@ if [ ! -f /data/fail2ban/jail.local ]; then
 EOF
 fi
 ln -sf /data/fail2ban/jail.local /etc/fail2ban/jail.local
+
+# Инициализация мастер-пользователя Dovecot (доступ только с localhost для WallMail)
+mkdir -p /data/dovecot
+if [ ! -s /data/dovecot/master-users ] || [ ! -s /data/dovecot/.master-secret ] || [ -n "${DOVECOT_MASTER_PASS}" ]; then
+    if [ -n "${DOVECOT_MASTER_PASS}" ]; then
+        MASTER_PASS="${DOVECOT_MASTER_PASS}"
+    else
+        MASTER_PASS=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 48)
+    fi
+    printf '%s' "${MASTER_PASS}" > /data/dovecot/.master-secret
+    MASTER_HASH=$(doveadm pw -s SHA512-CRYPT -p "${MASTER_PASS}")
+    printf '%s:%s::::::allow_nets=127.0.0.1,::1\n' "${DOVECOT_MASTER_USER}" "${MASTER_HASH}" > /data/dovecot/master-users
+    unset MASTER_PASS MASTER_HASH
+fi
+chown root:dovecot /data/dovecot /data/dovecot/master-users
+chmod 750 /data/dovecot
+chmod 640 /data/dovecot/master-users
+chown root:root /data/dovecot/.master-secret
+chmod 600 /data/dovecot/.master-secret
+ln -sf /data/dovecot/master-users /etc/dovecot/master-users
 
 # Рекурсивная настройка прав на конфиги и сертификаты выполняется разово при первой инициализации
 if [ ! -e /data/.service_permissions_set ]; then
