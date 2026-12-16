@@ -10,9 +10,14 @@ mysql localhost {
 
 auth_allow_weak_schemes = yes
 
-passdb sql {
+# Основной пароль ящика из таблицы mailbox
+passdb sql-main {
+  driver = sql
   default_password_scheme = MD5-CRYPT
-  query = \
+  result_success = return-ok
+  result_failure = continue-fail
+  result_internalfail = return-fail
+  passdb_sql_query = \
     SELECT username AS user, \
       CASE \
         WHEN password LIKE '$6$%' THEN CONCAT('{SHA512-CRYPT}', password) \
@@ -22,8 +27,34 @@ passdb sql {
       '/data/mail/%{user | domain}/%{user | username}' AS userdb_home, \
       '/data/mail/%{user | domain}/%{user | username}' AS userdb_mail_path, \
       1000 AS userdb_uid, \
-      1000 AS userdb_gid \
+      1000 AS userdb_gid, \
+      'main' AS auth_source \
     FROM mailbox WHERE username = '%{user}' AND active = '1'
+}
+
+# Дополнительные пароли приложений из таблицы ma_mailbox_app_passwords
+passdb sql-app {
+  driver = sql
+  result_success = return-ok
+  result_failure = return-fail
+  result_internalfail = return-fail
+  passdb_sql_query = \
+    SELECT a.username AS user, \
+      NULL AS password, \
+      'Y' AS nopassword, \
+      '/data/mail/%{user | domain}/%{user | username}' AS userdb_home, \
+      '/data/mail/%{user | domain}/%{user | username}' AS userdb_mail_path, \
+      1000 AS userdb_uid, \
+      1000 AS userdb_gid, \
+      CONCAT('app#', a.id, ':', COALESCE(a.label, '')) AS auth_source \
+    FROM ma_mailbox_app_passwords a \
+    INNER JOIN mailbox m ON m.username = a.username \
+    WHERE a.username = '%{user}' \
+      AND a.active = 1 \
+      AND m.active = '1' \
+      AND a.password LIKE '$6$%' \
+      AND a.password COLLATE utf8_bin = ENCRYPT('%{password}', a.password) \
+    LIMIT 1
 }
 
 userdb sql {
