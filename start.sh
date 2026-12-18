@@ -11,7 +11,7 @@ docker run -d \
 	-e MAIL_SERVER=mail.example.com \
 	-e EMAIL=admin@example.com \
 
-	-e MESSAGE_SIZE=15728640 \
+	-e MESSAGE_SIZE=26214400 \
 	-e UPLOAD_SIZE=25M \
 	-e POST_SIZE=25M \
 	-p 9999:9999 \

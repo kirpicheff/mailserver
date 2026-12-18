@@ -16,6 +16,7 @@ RUN mkdir -p /data && mkdir -p /var/www && \
 	pipx \
 	nginx \
 	dovecot \
+	dovecot-fts-flatcurve \
 	dovecot-mysql \
 	dovecot-lmtpd \
 	dovecot-pop3d \
