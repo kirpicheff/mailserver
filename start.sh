@@ -1,6 +1,7 @@
 docker run -d \
 	--name mailserver \
 	--restart unless-stopped \
+	--ulimit nofile=65536:65536 \
 	-v /root/docker/mailserver/tmp:/data \
 	-v /root/docker/mailserver/tmp/cert:/etc/letsencrypt \
 	-v /root/docker/mailserver/tmp/rainloop:/var/www/rainloop/data \
